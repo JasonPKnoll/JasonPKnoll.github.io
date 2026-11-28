@@ -108,7 +108,7 @@
 				}
 			],
 			notes: [
-				'The Android app is new, and still settling in. Utanabi in the browser, under the Browser tab, runs on any phone today.'
+				'The Android app is in beta: every release builds it and checks it, but it hasn’t been tried on every phone yet. Utanabi in the browser, under the Browser tab, runs on any phone today.'
 			]
 		},
 		{
@@ -156,7 +156,7 @@
 		{ name: 'Windows', state: 'Available', detail: 'Windows 10 and 11', ready: true },
 		{ name: 'Mac', state: 'Available', detail: 'Apple silicon and Intel', ready: true },
 		{ name: 'Linux', state: 'Available', detail: 'AppImage, .deb, and .rpm', ready: true },
-		{ name: 'Android', state: 'Available', detail: 'Phones and tablets, new', ready: true },
+		{ name: 'Android', state: 'Beta', detail: 'Phones and tablets, 64-bit ARM', ready: false },
 		{ name: 'Any browser', state: 'Available', detail: 'Through your own server, with Spotify and YouTube', ready: true },
 		{ name: 'iPhone and iPad', state: 'In the browser', detail: 'An app is on the way', ready: false }
 	];
@@ -304,6 +304,10 @@
 	<section id="download" class="band download" aria-labelledby="download-title">
 		<p class="kicker center">Get Utanabi</p>
 		<h2 id="download-title" class="center">Free, wherever you listen.</h2>
+		<p class="proof center">
+			Every release is built and started on Windows, Mac, and Linux, and run as a server, before it ships, with the
+			dictionary checked inside each one.
+		</p>
 
 		<div class="tabs" role="tablist" aria-label="Utanabi for each platform">
 			{#each platforms as p, i (p.id)}
@@ -756,6 +760,11 @@
 		font-size: 0.9rem;
 	}
 
+	.proof {
+		max-width: 34rem;
+		margin-top: 1rem;
+		color: var(--muted);
+	}
 	.runs {
 		color: var(--amber);
 		font-weight: 650;
