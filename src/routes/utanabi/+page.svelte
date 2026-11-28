@@ -10,80 +10,157 @@
 	const repo = 'https://github.com/JasonPKnoll/utanabi';
 	const latest = `${repo}/releases/latest`;
 
-	type Way = {
-		id: string;
-		label: string;
+	type Option = {
 		title: string;
-		intro: string;
+		intro?: string;
 		command?: string;
-		then?: string;
-		/** A command in `then`, shown as code. */
-		thenCode?: string;
 		link?: { label: string; href: string };
+		then?: string;
+		/** A command after `then`, shown as code. */
+		thenCode?: string;
+	};
+	type Platform = {
+		id: 'windows' | 'mac' | 'linux' | 'android' | 'browser';
+		label: string;
+		/** The hero's button, when this is the device the page is opened on. */
+		cta: string;
+		runs: string;
+		options: Option[];
 		notes: string[];
 	};
 
-	const ways: Way[] = [
+	const platforms: Platform[] = [
 		{
-			id: 'brew',
-			label: 'Homebrew',
-			title: 'Install with Homebrew',
-			intro: 'One line, and Homebrew keeps it up to date with the rest of your apps.',
-			command: 'brew install --cask jasonpknoll/utanabi/utanabi',
-			then: 'Update later with',
-			thenCode: 'brew upgrade --cask utanabi',
+			id: 'windows',
+			label: 'Windows',
+			cta: 'Download for Windows',
+			runs: 'Windows 10 and 11, 64-bit',
+			options: [
+				{
+					title: 'Install it',
+					intro: 'One installer, with the dictionary inside and everything it needs.',
+					link: { label: 'Download for Windows', href: latest },
+					then: 'Run the installer, and Utanabi is in your Start menu.'
+				}
+			],
+			notes: [
+				'Utanabi isn’t signed by Microsoft yet, so SmartScreen may stop it the first time: choose More info, then Run anyway.'
+			]
+		},
+		{
+			id: 'mac',
+			label: 'Mac',
+			cta: 'Download for Mac',
+			runs: 'Apple silicon and Intel, macOS 12 or later',
+			options: [
+				{
+					title: 'With Homebrew',
+					command: 'brew install --cask jasonpknoll/utanabi/utanabi',
+					then: 'Update later with',
+					thenCode: 'brew upgrade --cask utanabi'
+				},
+				{
+					title: 'From the Terminal',
+					intro: 'Checks the download against its SHA-256, and puts Utanabi in Applications. Run it again to update.',
+					command: 'curl -fsSL https://raw.githubusercontent.com/JasonPKnoll/utanabi/main/scripts/install.sh | sh'
+				},
+				{
+					title: 'Or download it',
+					link: { label: 'Download for Mac', href: latest },
+					then: 'Unzip it, and drag Utanabi into Applications.'
+				}
+			],
 			notes: [
 				'Utanabi isn’t notarized by Apple yet. If macOS won’t open it the first time, open System Settings, then Privacy & Security, and choose Open Anyway.'
 			]
 		},
 		{
-			id: 'curl',
-			label: 'Terminal',
-			title: 'Install from the Terminal',
-			intro: 'Downloads the latest release, checks it against its SHA-256, and puts Utanabi in Applications.',
-			command: 'curl -fsSL https://raw.githubusercontent.com/JasonPKnoll/utanabi/main/scripts/install.sh | sh',
-			then: 'Run it again any time to update. Your songs stay where they are.',
-			notes: ['You can read the script before running it: it’s scripts/install.sh in the repository.']
+			id: 'linux',
+			label: 'Linux',
+			cta: 'Download for Linux',
+			runs: 'x86-64, with GTK 4 and WebKitGTK 6',
+			options: [
+				{
+					title: 'AppImage, for any distribution',
+					link: { label: 'Download for Linux', href: latest },
+					then: 'Make it runnable, then open it:',
+					thenCode: 'chmod +x Utanabi-*.AppImage'
+				},
+				{
+					title: 'Or a package',
+					intro: 'Debian and Ubuntu, or Fedora, from the same release:',
+					command: 'sudo apt install ./utanabi_*_amd64.deb'
+				}
+			],
+			notes: ['The .rpm installs with sudo dnf install ./utanabi-*.x86_64.rpm.']
 		},
 		{
-			id: 'zip',
-			label: 'Download',
-			title: 'Download the app',
-			intro: 'The latest release for Mac, as a zip with the app inside.',
-			link: { label: 'Download for Mac', href: latest },
-			then: 'Unzip it and drag Utanabi into Applications.',
+			id: 'android',
+			label: 'Android',
+			cta: 'Download for Android',
+			runs: 'Android phones and tablets, 64-bit',
+			options: [
+				{
+					title: 'Install the app',
+					intro: 'Not in the Play Store yet: install it straight from the release.',
+					link: { label: 'Download the APK', href: latest },
+					then: 'Open the APK, and allow your browser to install apps when Android asks.'
+				}
+			],
 			notes: [
-				'A universal app for Apple silicon and Intel, macOS 12 Monterey or later, with the dictionary built in.',
-				'The first time, macOS may ask you to allow it: open System Settings, then Privacy & Security, and choose Open Anyway.'
+				'The Android app is new, and still settling in. Utanabi in the browser, under the Browser tab, runs on any phone today.'
 			]
 		},
 		{
-			id: 'source',
-			label: 'From source',
-			title: 'Build it yourself',
-			intro: 'The same app on Mac, Windows, and Linux, from the open source code.',
-			command: `git clone ${repo}.git && cd utanabi && make tools && make dictionary && make dev`,
+			id: 'browser',
+			label: 'Browser',
+			cta: 'Use it in your browser',
+			runs: 'Any phone, tablet, or computer',
+			options: [
+				{
+					title: 'Run your own Utanabi',
+					intro:
+						'One small server, and everyone you invite uses Utanabi in their browser, phones included, signing in with passkeys. It’s where playing along with Spotify and YouTube lives.',
+					command: 'docker run -p 8080:8080 -v utanabi:/data -e UTANABI_SIGNUP_CODE=choose-a-long-code ghcr.io/jasonpknoll/utanabi'
+				}
+			],
 			notes: [
-				'You need Go and Node. On Linux, also libgtk-4-dev and libwebkitgtk-6.0-dev.',
-				'make dictionary downloads JMdict and builds the word meanings, once.'
-			]
-		},
-		{
-			id: 'server',
-			label: 'Your own server',
-			title: 'Run it for every browser',
-			intro:
-				'Run Utanabi as a small server, and use it from any browser, your phone included, with accounts and passkeys. This is where playing along with Spotify or YouTube lives.',
-			command: 'cp .env.example .env && make dictionary && wails3 task run:server',
-			notes: [
-				'Set UTANABI_SPOTIFY_CLIENT_ID to follow along with Spotify, and add a YouTube key in Settings to find each song’s video.',
-				'Put it behind a reverse proxy with TLS to use it away from home.'
+				'Then open http://localhost:8080. Put it behind HTTPS to use it away from home; every setting is in .env.example.',
+				'No Docker? The release has the server as a single file for Linux, too.'
 			]
 		}
 	];
 
-	let chosen = $state('brew');
-	let way = $derived(ways.find((w) => w.id === chosen) ?? ways[0]!);
+	// The download that fits the device the page is opened on, once the page knows it; Windows until then.
+	let detected = $state<Platform['id'] | null>(null);
+	let chosen = $state<Platform['id']>('windows');
+	let shown = $derived(platforms.find((p) => p.id === chosen) ?? platforms[0]!);
+	let mine = $derived(platforms.find((p) => p.id === detected) ?? null);
+
+	function detect(): Platform['id'] {
+		const ua = navigator.userAgent;
+		if (/Android/i.test(ua)) return 'android';
+		if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'browser';
+		if (/Windows/i.test(ua)) return 'windows';
+		if (/Macintosh|Mac OS X/i.test(ua)) return 'mac';
+		if (/Linux|X11|CrOS/i.test(ua)) return 'linux';
+		return 'windows';
+	}
+
+	$effect(() => {
+		detected = detect();
+		chosen = detected;
+	});
+
+	const where = [
+		{ name: 'Windows', state: 'Available', detail: 'Windows 10 and 11', ready: true },
+		{ name: 'Mac', state: 'Available', detail: 'Apple silicon and Intel', ready: true },
+		{ name: 'Linux', state: 'Available', detail: 'AppImage, .deb, and .rpm', ready: true },
+		{ name: 'Android', state: 'Available', detail: 'Phones and tablets, new', ready: true },
+		{ name: 'Any browser', state: 'Available', detail: 'Through your own server, with Spotify and YouTube', ready: true },
+		{ name: 'iPhone and iPad', state: 'In the browser', detail: 'An app is on the way', ready: false }
+	];
+
 	let copied = $state('');
 
 	async function copy(text: string) {
@@ -100,7 +177,7 @@
 		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
 		if (!step) return;
 		event.preventDefault();
-		const next = ways[(index + step + ways.length) % ways.length]!;
+		const next = platforms[(index + step + platforms.length) % platforms.length]!;
 		chosen = next.id;
 		document.getElementById(`tab-${next.id}`)?.focus();
 	}
@@ -144,17 +221,11 @@
 		{ n: '三', title: 'Keep the words', body: 'Study the song’s words as flashcards until they stick.' }
 	];
 
-	const platforms = [
-		{ name: 'Mac', state: 'Available', detail: 'Apple silicon and Intel, macOS 12 or later', ready: true },
-		{ name: 'Any browser', state: 'Available', detail: 'Phone, tablet, or computer, through your own server', ready: true },
-		{ name: 'Windows and Linux', state: 'From source', detail: 'Builds today; downloads coming', ready: false },
-		{ name: 'iPhone and Android', state: 'In development', detail: 'Apps on the way; the browser works now', ready: false }
-	];
 </script>
 
 <Seo
 	title="Utanabi: learn Japanese through song lyrics"
-	description="Utanabi reads the songs you love for you: furigana over every kanji, each word's meaning and grammar, flashcards, and lyrics that follow along with Spotify or YouTube. Free for Mac."
+	description="Utanabi reads the songs you love for you: furigana over every kanji, each word's meaning and grammar, flashcards, and lyrics that follow along with Spotify or YouTube. Free for Windows, Mac, Linux, Android, and the browser."
 	image="/images/utanabi/og.jpg"
 	imageAlt="Utanabi: learn Japanese from the songs you already love"
 	imageSize={{ width: 1200, height: 630 }}
@@ -174,17 +245,12 @@
 				flashcards to keep them. Play the song, and the words light up as they’re sung.
 			</p>
 			<div class="ctas">
-				<a class="cta primary" href="#download">
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-						><path
-							d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.8-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.6-1-2.6-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"
-						/></svg
-					>
-					Download for Mac
+				<a class="cta primary" href="#download" onclick={() => mine && (chosen = mine.id)}>
+					{mine?.cta ?? 'Get Utanabi'}
 				</a>
 				<a class="cta" href="#try">See it in action</a>
 			</div>
-			<p class="fine">Free and open source · Apple silicon and Intel · macOS 12 or later</p>
+			<p class="fine">Free and open source · Windows, Mac, Linux, Android, and any browser</p>
 		</div>
 	</section>
 
@@ -237,65 +303,77 @@
 
 	<section id="download" class="band download" aria-labelledby="download-title">
 		<p class="kicker center">Get Utanabi</p>
-		<h2 id="download-title" class="center">Free for Mac. Five ways to get it.</h2>
+		<h2 id="download-title" class="center">Free, wherever you listen.</h2>
 
-		<div class="tabs" role="tablist" aria-label="Ways to install Utanabi">
-			{#each ways as w, i (w.id)}
+		<div class="tabs" role="tablist" aria-label="Utanabi for each platform">
+			{#each platforms as p, i (p.id)}
 				<button
 					type="button"
 					role="tab"
-					id="tab-{w.id}"
-					aria-selected={chosen === w.id}
+					id="tab-{p.id}"
+					aria-selected={chosen === p.id}
 					aria-controls="panel"
-					tabindex={chosen === w.id ? 0 : -1}
-					onclick={() => (chosen = w.id)}
-					onkeydown={(e) => onTabKey(e, i)}>{w.label}</button
+					tabindex={chosen === p.id ? 0 : -1}
+					onclick={() => (chosen = p.id)}
+					onkeydown={(e) => onTabKey(e, i)}
+					>{p.label}{#if detected === p.id}<span class="yours">yours</span>{/if}</button
 				>
 			{/each}
 		</div>
 
-		<div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-{way.id}">
-			<h3>{way.title}</h3>
-			<p>{way.intro}</p>
-			{#if way.command}
-				<div class="command">
-					<code>{way.command}</code>
-					<button type="button" class="copy-btn" onclick={() => copy(way.command ?? '')}
-						>{copied === way.command ? 'Copied' : 'Copy'}</button
-					>
+		<div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-{shown.id}">
+			<p class="runs">{shown.runs}</p>
+			{#each shown.options as option (option.title)}
+				<div class="option">
+					<h3>{option.title}</h3>
+					{#if option.intro}<p>{option.intro}</p>{/if}
+					{#if option.command}
+						<div class="command">
+							<code>{option.command}</code>
+							<button type="button" class="copy-btn" onclick={() => copy(option.command ?? '')}
+								>{copied === option.command ? 'Copied' : 'Copy'}</button
+							>
+						</div>
+					{/if}
+					{#if option.link}
+						<a class="cta primary wide" href={option.link.href}>{option.link.label}</a>
+					{/if}
+					{#if option.then}<p class="then">
+							{option.then}{#if option.thenCode}&nbsp;<code class="inline">{option.thenCode}</code>{/if}
+						</p>{/if}
 				</div>
-			{/if}
-			{#if way.link}
-				<a class="cta primary wide" href={way.link.href}>{way.link.label}</a>
-			{/if}
-			{#if way.then}<p class="then">
-					{way.then}{#if way.thenCode}&nbsp;<code class="inline">{way.thenCode}</code>{/if}
-				</p>{/if}
-			{#each way.notes as note (note)}
+			{/each}
+			{#each shown.notes as note (note)}
 				<p class="note">{note}</p>
 			{/each}
 		</div>
 
 		<ul class="platforms" aria-label="Where Utanabi runs">
-			{#each platforms as p (p.name)}
-				<li class:ready={p.ready}>
-					<span class="p-name">{p.name}</span>
-					<span class="p-state">{p.state}</span>
-					<span class="p-detail">{p.detail}</span>
+			{#each where as w (w.name)}
+				<li class:ready={w.ready}>
+					<span class="p-name">{w.name}</span>
+					<span class="p-state">{w.state}</span>
+					<span class="p-detail">{w.detail}</span>
 				</li>
 			{/each}
 		</ul>
+		<p class="source">
+			Or build it yourself: it’s one codebase for all of them, <a href={repo}>open source on GitHub</a>.
+		</p>
 	</section>
 
 	<section class="band closing">
 		<Peony size={72} />
-		<h2>Your songs, your pace, your Mac.</h2>
+		<h2>Your songs, your pace, every device.</h2>
 		<p>
-			No account, and nothing to sign up for. Your songs, readings, and progress stay on your computer, and Utanabi
-			only goes online to fetch lyrics and look up timings.
+			No account on your computer or phone: your songs, readings, and progress stay there, and Utanabi only goes
+			online to fetch lyrics and look up timings. Run your own server, and share it with friends, each with their own
+			library.
 		</p>
 		<div class="ctas">
-			<a class="cta primary" href="#download">Download for Mac</a>
+			<a class="cta primary" href="#download" onclick={() => mine && (chosen = mine.id)}>
+				{mine?.cta ?? 'Get Utanabi'}
+			</a>
 			<a class="cta" href={repo}>View the source</a>
 		</div>
 	</section>
@@ -678,6 +756,42 @@
 		font-size: 0.9rem;
 	}
 
+	.runs {
+		color: var(--amber);
+		font-weight: 650;
+		font-size: 0.9rem;
+	}
+	.option {
+		margin-top: 1.25rem;
+	}
+	.option > p {
+		margin-top: 0.5rem;
+		color: var(--muted);
+	}
+	.yours {
+		margin-left: 0.4rem;
+		padding: 0.05rem 0.4rem;
+		border-radius: 999px;
+		background: rgb(15 20 32 / 0.25);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.tabs button:not([aria-selected='true']) .yours {
+		background: rgb(245 181 68 / 0.16);
+		color: var(--amber);
+	}
+	.source {
+		margin-top: 1.5rem;
+		text-align: center;
+		color: var(--muted);
+	}
+	.source a {
+		color: var(--amber-light);
+		text-decoration: underline;
+		text-underline-offset: 2px;
+	}
 	.platforms {
 		display: grid;
 		gap: 0.6rem;
