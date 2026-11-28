@@ -9,6 +9,8 @@
 
 	const repo = 'https://github.com/JasonPKnoll/utanabi';
 	const latest = `${repo}/releases/latest`;
+	// The newest release's files, by names without the version, so a click downloads it straight away.
+	const download = (file: string) => `${latest}/download/${file}`;
 
 	type Option = {
 		title: string;
@@ -39,7 +41,7 @@
 				{
 					title: 'Install it',
 					intro: 'One installer, with the dictionary inside and everything it needs.',
-					link: { label: 'Download for Windows', href: latest },
+					link: { label: 'Download for Windows', href: download('Utanabi-windows-x64-setup.exe') },
 					then: 'Run the installer, and Utanabi is in your Start menu.'
 				}
 			],
@@ -66,7 +68,7 @@
 				},
 				{
 					title: 'Or download it',
-					link: { label: 'Download for Mac', href: latest },
+					link: { label: 'Download for Mac', href: download('Utanabi-macos.zip') },
 					then: 'Unzip it, and drag Utanabi into Applications.'
 				}
 			],
@@ -82,17 +84,18 @@
 			options: [
 				{
 					title: 'AppImage, for any distribution',
-					link: { label: 'Download for Linux', href: latest },
+					link: { label: 'Download for Linux', href: download('Utanabi-linux-x86_64.AppImage') },
 					then: 'Make it runnable, then open it:',
-					thenCode: 'chmod +x Utanabi-*.AppImage'
+					thenCode: 'chmod +x Utanabi-linux-x86_64.AppImage'
 				},
 				{
 					title: 'Or a package',
-					intro: 'Debian and Ubuntu, or Fedora, from the same release:',
-					command: 'sudo apt install ./utanabi_*_amd64.deb'
+					intro: 'For Debian and Ubuntu, download the .deb, then install it:',
+					link: { label: 'Download the .deb', href: download('utanabi_amd64.deb') },
+					command: 'sudo apt install ./utanabi_amd64.deb'
 				}
 			],
-			notes: ['The .rpm installs with sudo dnf install ./utanabi-*.x86_64.rpm.']
+			notes: ['On Fedora, the release’s .rpm installs with sudo dnf install ./utanabi.x86_64.rpm.']
 		},
 		{
 			id: 'android',
@@ -103,7 +106,7 @@
 				{
 					title: 'Install the app',
 					intro: 'Not in the Play Store yet: install it straight from the release.',
-					link: { label: 'Download the APK', href: latest },
+					link: { label: 'Download the APK', href: download('Utanabi-android.apk') },
 					then: 'Open the APK, and allow your browser to install apps when Android asks.'
 				}
 			],
@@ -126,7 +129,7 @@
 			],
 			notes: [
 				'Then open http://localhost:8080. Put it behind HTTPS to use it away from home; every setting is in .env.example.',
-				'No Docker? The release has the server as a single file for Linux, too.'
+				'No Docker? The release has the server as a single file for Linux, for Intel and ARM.'
 			]
 		}
 	];
@@ -331,6 +334,9 @@
 				<div class="option">
 					<h3>{option.title}</h3>
 					{#if option.intro}<p>{option.intro}</p>{/if}
+					{#if option.link}
+						<a class="cta primary wide" href={option.link.href}>{option.link.label}</a>
+					{/if}
 					{#if option.command}
 						<div class="command">
 							<code>{option.command}</code>
@@ -338,9 +344,6 @@
 								>{copied === option.command ? 'Copied' : 'Copy'}</button
 							>
 						</div>
-					{/if}
-					{#if option.link}
-						<a class="cta primary wide" href={option.link.href}>{option.link.label}</a>
 					{/if}
 					{#if option.then}<p class="then">
 							{option.then}{#if option.thenCode}&nbsp;<code class="inline">{option.thenCode}</code>{/if}
@@ -362,7 +365,8 @@
 			{/each}
 		</ul>
 		<p class="source">
-			Or build it yourself: it’s one codebase for all of them, <a href={repo}>open source on GitHub</a>.
+			Every file, with its SHA-256, is on <a href={latest}>the release page</a>. Or build it yourself: it’s one
+			codebase for all of them, <a href={repo}>open source on GitHub</a>.
 		</p>
 	</section>
 
