@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ArrowRight } from '@lucide/svelte';
 	import ProjectCard from '#lib/components/ProjectCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { breadcrumbs } from '#lib/schema.ts';
@@ -43,13 +45,17 @@
 		</p>
 	</header>
 
-	<div class="filters" role="group" aria-label="Filter projects">
-		{#each filters as f (f.id)}
-			<button aria-pressed={filter === f.id} onclick={() => (filter = f.id)}>
-				{f.label}
-				<span class="mono">{count(f.id)}</span>
-			</button>
-		{/each}
+	<div class="filters">
+		<div class="group" role="group" aria-label="Filter projects">
+			{#each filters as f (f.id)}
+				<button aria-pressed={filter === f.id} onclick={() => (filter = f.id)}>
+					{f.label}
+					<span class="mono">{count(f.id)}</span>
+				</button>
+			{/each}
+		</div>
+		<!-- Utanabi has a page of its own: this tab leaves the page rather than filtering it, so it's a link. -->
+		<a class="tab" href={resolve('/utanabi')}>Utanabi <ArrowRight size={14} aria-hidden="true" /></a>
 	</div>
 
 	<ul class="grid">
@@ -81,7 +87,13 @@
 		gap: 0.5rem;
 		margin: 2.5rem 0 2rem;
 	}
-	.filters button {
+	.group {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.filters button,
+	.tab {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -98,7 +110,8 @@
 			border-color 0.2s,
 			background 0.2s;
 	}
-	.filters button:hover {
+	.filters button:hover,
+	.tab:hover {
 		color: var(--text);
 		border-color: var(--border-strong);
 	}
@@ -106,6 +119,9 @@
 		background: var(--text);
 		border-color: var(--text);
 		color: var(--bg);
+	}
+	.tab :global(svg) {
+		opacity: 0.7;
 	}
 	.filters span {
 		font-size: 0.72rem;
