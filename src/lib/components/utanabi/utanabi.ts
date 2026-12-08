@@ -1,0 +1,144 @@
+// Utanabi's front door, as utanabi.com has it (frontend/src/lib/frontPage.ts and downloads.ts in the app): the
+// greeting, the line its stage sings, and where each app downloads from. The line is written for the page, never a
+// real song's.
+
+export const webApp = 'https://utanabi.com';
+export const downloadPage = 'https://utanabi.com/download';
+export const releases = 'https://github.com/JasonPKnoll/utanabi-releases/releases/latest';
+
+// A file of the latest release, by the name without its version that every release also publishes it under.
+export const latestFile = (name: string) => `${releases}/download/${name}`;
+
+export const homebrew = 'brew install --cask jasonpknoll/utanabi/utanabi';
+export const installScript = `curl -fsSL ${latestFile('install.sh')} | sh`;
+
+export type DownloadFile = { label: string; note: string; file: string };
+export type Platform = {
+	name: string;
+	runsOn: string;
+	files: DownloadFile[];
+	commands: { label: string; text: string }[];
+};
+
+export const platforms: Platform[] = [
+	{
+		name: 'Mac',
+		runsOn: 'macOS 12 or later, Apple silicon and Intel',
+		files: [{ label: 'Mac app', note: '.zip', file: 'Utanabi-macos.zip' }],
+		commands: [
+			{ label: 'Homebrew', text: homebrew },
+			{ label: 'Install script', text: installScript }
+		]
+	},
+	{
+		name: 'Windows',
+		runsOn: 'Windows 10 or 11, 64-bit',
+		files: [{ label: 'Installer', note: '.exe', file: 'Utanabi-windows-x64-setup.exe' }],
+		commands: []
+	},
+	{
+		name: 'Linux',
+		runsOn: '64-bit, with GTK 4 and WebKitGTK 6.0',
+		files: [
+			{ label: 'AppImage', note: 'Any distribution', file: 'Utanabi-linux-x86_64.AppImage' },
+			{ label: '.deb', note: 'Debian, Ubuntu', file: 'utanabi_amd64.deb' },
+			{ label: '.rpm', note: 'Fedora', file: 'utanabi.x86_64.rpm' }
+		],
+		commands: []
+	},
+	{
+		name: 'Android',
+		runsOn: 'Android 5 or later',
+		files: [{ label: 'Android app', note: '.apk', file: 'Utanabi-android.apk' }],
+		commands: []
+	}
+];
+
+export type Greeting = { ja: string; en: string };
+
+// Good morning from 5, good afternoon from 11, good evening from 5 in the afternoon; New Year's from the 1st to the
+// 3rd of January, whatever the hour.
+export function greeting(at: Date): Greeting {
+	if (at.getMonth() === 0 && at.getDate() <= 3) return { ja: '明けまして​おめでとう', en: 'Happy New Year' };
+	const hour = at.getHours();
+	if (hour >= 5 && hour < 11) return { ja: 'おはよう', en: 'Good morning' };
+	if (hour >= 11 && hour < 17) return { ja: 'こんにちは', en: 'Good afternoon' };
+	return { ja: 'こんばんは', en: 'Good evening' };
+}
+
+export type Ruby = { text: string; reading: string };
+export type StageWord = { ruby: Ruby[]; text: string; kind: string; meaning: string; from?: string };
+export type StagePiece = { word?: StageWord; start: number; end: number };
+
+function word(text: string, reading: string, rest: string, kind: string, meaning: string, from?: string): StageWord {
+	const ruby: Ruby[] = [{ text, reading }];
+	if (rest) ruby.push({ text: rest, reading: '' });
+	return { ruby, text: text + rest, kind, meaning, from };
+}
+
+export const stageLine: { before: Ruby[]; pieces: StagePiece[]; english: string } = {
+	before: [
+		{ text: '遠', reading: 'とお' },
+		{ text: 'くで', reading: '' },
+		{ text: '鳴', reading: 'な' },
+		{ text: 'る　', reading: '' },
+		{ text: '祭', reading: 'まつ' },
+		{ text: 'りの', reading: '' },
+		{ text: '音', reading: 'おと' }
+	],
+	pieces: [
+		{ word: word('夜空', 'よぞら', '', 'Noun', 'night sky'), start: 0, end: 700 },
+		{ word: word('に', '', '', 'Particle', 'in, on, at'), start: 700, end: 950 },
+		{ word: word('咲', 'さ', 'いた', 'Verb, past', 'bloomed', '咲く, to bloom'), start: 950, end: 1800 },
+		{ start: 1800, end: 2200 },
+		{ word: word('光', 'ひかり', '', 'Noun', 'light'), start: 2200, end: 2900 },
+		{ word: word('の', '', '', 'Particle', 'of, ’s'), start: 2900, end: 3150 },
+		{ word: word('歌', 'うた', '', 'Noun', 'song'), start: 3150, end: 4000 }
+	],
+	english: 'The song of light that bloomed in the night sky'
+};
+
+export const stageLength = stageLine.pieces.reduce((end, piece) => Math.max(end, piece.end), 0);
+
+// How far each piece of the line is sung at elapsed milliseconds, from 0 to 1.
+export function stageSung(elapsed: number): number[] {
+	return stageLine.pieces.map((piece) => {
+		if (elapsed <= piece.start) return 0;
+		if (elapsed >= piece.end) return 1;
+		return (elapsed - piece.start) / (piece.end - piece.start);
+	});
+}
+
+// The show's words: the line's as the sweep reaches them, then the festival's between.
+export type ShowWord = { text: string; reading: string; meaning: string };
+export const lineWords: { at: number; word: ShowWord }[] = [
+	{ at: 0, word: { text: '夜空', reading: 'よぞら', meaning: 'night sky' } },
+	{ at: 950, word: { text: '咲いた', reading: 'さいた', meaning: 'bloomed' } },
+	{ at: 2200, word: { text: '光', reading: 'ひかり', meaning: 'light' } },
+	{ at: 3150, word: { text: '歌', reading: 'うた', meaning: 'song' } }
+];
+export const festivalWords: ShowWord[] = [
+	{ text: '花火', reading: 'はなび', meaning: 'fireworks' },
+	{ text: '星', reading: 'ほし', meaning: 'star' },
+	{ text: '祭り', reading: 'まつり', meaning: 'festival' },
+	{ text: '音', reading: 'おと', meaning: 'sound' },
+	{ text: '夜', reading: 'よる', meaning: 'night' }
+];
+
+const showKey = 'utanabi.fireworks';
+
+export function loadShowPaused(): boolean {
+	try {
+		return localStorage.getItem(showKey) === 'paused';
+	} catch {
+		return false;
+	}
+}
+
+export function saveShowPaused(paused: boolean) {
+	try {
+		localStorage.setItem(showKey, paused ? 'paused' : 'playing');
+	} catch {
+		// The choice lasts only while the page is open.
+	}
+}

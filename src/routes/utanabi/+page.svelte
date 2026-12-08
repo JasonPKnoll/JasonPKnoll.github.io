@@ -1,168 +1,85 @@
 <script lang="ts">
-	import '@fontsource-variable/fraunces';
 	import '@fontsource/zen-kaku-gothic-new/500.css';
 	import '@fontsource/zen-kaku-gothic-new/700.css';
+	import { AudioLines, BookOpenText, Download, ListChecks, Pointer } from '@lucide/svelte';
 	import Seo from '#lib/components/Seo.svelte';
-	import Peony from '#lib/components/utanabi/Peony.svelte';
+	import Fireworks from '#lib/components/utanabi/Fireworks.svelte';
 	import LyricDemo from '#lib/components/utanabi/LyricDemo.svelte';
+	import Wordmark from '#lib/components/utanabi/Wordmark.svelte';
+	import {
+		downloadPage,
+		greeting,
+		latestFile,
+		loadShowPaused,
+		platforms,
+		releases,
+		saveShowPaused,
+		webApp,
+		type Greeting
+	} from '#lib/components/utanabi/utanabi.ts';
 	import { site } from '#lib/site.ts';
+	import wordDesktopDark from '#lib/assets/utanabi/word-desktop-dark.png?enhanced';
+	import wordDesktopLight from '#lib/assets/utanabi/word-desktop-light.png?enhanced';
+	import songPhoneDark from '#lib/assets/utanabi/song-phone-dark.png?enhanced';
+	import songPhoneLight from '#lib/assets/utanabi/song-phone-light.png?enhanced';
+	import sessionPhoneDark from '#lib/assets/utanabi/session-phone-dark.png?enhanced';
+	import sessionPhoneLight from '#lib/assets/utanabi/session-phone-light.png?enhanced';
 
-	const repo = 'https://github.com/JasonPKnoll/utanabi';
-	const latest = `${repo}/releases/latest`;
-	// The newest release's files, by names without the version, so a click downloads it straight away.
-	const download = (file: string) => `${latest}/download/${file}`;
+	const features = [
+		{ icon: AudioLines, text: 'Read along as the song plays' },
+		{ icon: Pointer, text: 'Tap any word for its meaning' },
+		{ icon: ListChecks, text: 'Learn a few lines at a time' },
+		{ icon: BookOpenText, text: 'Every word you’ve met, in one place' }
+	];
 
-	type Option = {
-		title: string;
-		intro?: string;
-		command?: string;
-		link?: { label: string; href: string };
-		then?: string;
-		/** A command after `then`, shown as code. */
-		thenCode?: string;
-	};
-	type Platform = {
-		id: 'windows' | 'mac' | 'linux' | 'android' | 'browser';
-		label: string;
-		/** The hero's button, when this is the device the page is opened on. */
-		cta: string;
-		runs: string;
-		options: Option[];
-		notes: string[];
-	};
-
-	const platforms: Platform[] = [
+	const shots = [
 		{
-			id: 'windows',
-			label: 'Windows',
-			cta: 'Download for Windows',
-			runs: 'Windows 10 and 11, 64-bit',
-			options: [
-				{
-					title: 'Install it',
-					intro: 'One installer, with the dictionary inside and everything it needs.',
-					link: { label: 'Download for Windows', href: download('Utanabi-windows-x64-setup.exe') },
-					then: 'Run the installer, and Utanabi is in your Start menu.'
-				}
-			],
-			notes: [
-				'Utanabi isn’t signed by Microsoft yet, so SmartScreen may stop it the first time: choose More info, then Run anyway.'
-			]
+			dark: wordDesktopDark,
+			light: wordDesktopLight,
+			alt: 'Utanabi on a computer: lyrics with furigana and each word’s meaning, with 咲いた open beside them.',
+			caption: 'Tap any word for its meaning',
+			wide: true
 		},
 		{
-			id: 'mac',
-			label: 'Mac',
-			cta: 'Download for Mac',
-			runs: 'Apple silicon and Intel, macOS 12 or later',
-			options: [
-				{
-					title: 'With Homebrew',
-					command: 'brew install --cask jasonpknoll/utanabi/utanabi',
-					then: 'Update later with',
-					thenCode: 'brew upgrade --cask utanabi'
-				},
-				{
-					title: 'From the Terminal',
-					intro: 'Checks the download against its SHA-256, and puts Utanabi in Applications. Run it again to update.',
-					command: 'curl -fsSL https://raw.githubusercontent.com/JasonPKnoll/utanabi/main/scripts/install.sh | sh'
-				},
-				{
-					title: 'Or download it',
-					link: { label: 'Download for Mac', href: download('Utanabi-macos.zip') },
-					then: 'Unzip it, and drag Utanabi into Applications.'
-				}
-			],
-			notes: [
-				'Utanabi isn’t notarized by Apple yet. If macOS won’t open it the first time, open System Settings, then Privacy & Security, and choose Open Anyway.'
-			]
+			dark: songPhoneDark,
+			light: songPhoneLight,
+			alt: 'Utanabi on a phone: the line being sung stands out, with furigana and each word’s meaning.',
+			caption: 'Read along as the song plays',
+			wide: false
 		},
 		{
-			id: 'linux',
-			label: 'Linux',
-			cta: 'Download for Linux',
-			runs: 'x86-64, with GTK 4 and WebKitGTK 6',
-			options: [
-				{
-					title: 'AppImage, for any distribution',
-					link: { label: 'Download for Linux', href: download('Utanabi-linux-x86_64.AppImage') },
-					then: 'Make it runnable, then open it:',
-					thenCode: 'chmod +x Utanabi-linux-x86_64.AppImage'
-				},
-				{
-					title: 'Or a package',
-					intro: 'For Debian and Ubuntu, download the .deb, then install it:',
-					link: { label: 'Download the .deb', href: download('utanabi_amd64.deb') },
-					command: 'sudo apt install ./utanabi_amd64.deb'
-				}
-			],
-			notes: ['On Fedora, the release’s .rpm installs with sudo dnf install ./utanabi.x86_64.rpm.']
-		},
-		{
-			id: 'android',
-			label: 'Android',
-			cta: 'Download for Android',
-			runs: 'Android phones and tablets, 64-bit',
-			options: [
-				{
-					title: 'Install the app',
-					intro: 'Not in the Play Store yet: install it straight from the release.',
-					link: { label: 'Download the APK', href: download('Utanabi-android.apk') },
-					then: 'Open the APK, and allow your browser to install apps when Android asks.'
-				}
-			],
-			notes: [
-				'The Android app is in beta: every release builds it and checks it, but it hasn’t been tried on every phone yet. Utanabi in the browser, under the Browser tab, runs on any phone today.'
-			]
-		},
-		{
-			id: 'browser',
-			label: 'Browser',
-			cta: 'Use it in your browser',
-			runs: 'Any phone, tablet, or computer',
-			options: [
-				{
-					title: 'Run your own Utanabi',
-					intro:
-						'One small server, and everyone you invite uses Utanabi in their browser, phones included, signing in with passkeys. It’s where playing along with Spotify and YouTube lives.',
-					command: 'docker run -p 8080:8080 -v utanabi:/data -e UTANABI_SIGNUP_CODE=choose-a-long-code ghcr.io/jasonpknoll/utanabi'
-				}
-			],
-			notes: [
-				'Then open http://localhost:8080. Put it behind HTTPS to use it away from home; every setting is in .env.example.',
-				'No Docker? The release has the server as a single file for Linux, for Intel and ARM.'
-			]
+			dark: sessionPhoneDark,
+			light: sessionPhoneLight,
+			alt: 'Learning a song line by line on a phone: a new line to read, and its new words with their meanings.',
+			caption: 'Learn a few lines at a time',
+			wide: false
 		}
 	];
 
-	// The download that fits the device the page is opened on, once the page knows it; Windows until then.
-	let detected = $state<Platform['id'] | null>(null);
-	let chosen = $state<Platform['id']>('windows');
-	let shown = $derived(platforms.find((p) => p.id === chosen) ?? platforms[0]!);
-	let mine = $derived(platforms.find((p) => p.id === detected) ?? null);
-
-	function detect(): Platform['id'] {
-		const ua = navigator.userAgent;
-		if (/Android/i.test(ua)) return 'android';
-		if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'browser';
-		if (/Windows/i.test(ua)) return 'windows';
-		if (/Macintosh|Mac OS X/i.test(ua)) return 'mac';
-		if (/Linux|X11|CrOS/i.test(ua)) return 'linux';
-		return 'windows';
-	}
+	// The greeting and the sky go by the visitor's own clock, so they're set once the page is open.
+	let hello = $state<Greeting | null>(null);
+	let sky = $state<'night' | 'dusk' | 'dawn'>('night');
+	let hero = $state<HTMLElement>();
+	let lineStart = $state<number | null>(null);
+	let paused = $state(false);
+	let moving = $state(false);
+	let showFireworks = $state(false);
 
 	$effect(() => {
-		detected = detect();
-		chosen = detected;
+		const now = new Date();
+		hello = greeting(now);
+		const hour = now.getHours();
+		sky = hour >= 17 && hour < 20 ? 'dusk' : hour >= 3 && hour < 11 ? 'dawn' : 'night';
+		paused = loadShowPaused();
+		moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+		showFireworks = saveData !== true;
 	});
 
-	const where = [
-		{ name: 'Windows', state: 'Available', detail: 'Windows 10 and 11', ready: true },
-		{ name: 'Mac', state: 'Available', detail: 'Apple silicon and Intel', ready: true },
-		{ name: 'Linux', state: 'Available', detail: 'AppImage, .deb, and .rpm', ready: true },
-		{ name: 'Android', state: 'Beta', detail: 'Phones and tablets, 64-bit ARM', ready: false },
-		{ name: 'Any browser', state: 'Available', detail: 'Through your own server, with Spotify and YouTube', ready: true },
-		{ name: 'iPhone and iPad', state: 'In the browser', detail: 'An app is on the way', ready: false }
-	];
+	function toggleShow() {
+		paused = !paused;
+		saveShowPaused(paused);
+	}
 
 	let copied = $state('');
 
@@ -175,252 +92,201 @@
 			copied = '';
 		}
 	}
-
-	function onTabKey(event: KeyboardEvent, index: number) {
-		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-		if (!step) return;
-		event.preventDefault();
-		const next = platforms[(index + step + platforms.length) % platforms.length]!;
-		chosen = next.id;
-		document.getElementById(`tab-${next.id}`)?.focus();
-	}
-
-	const features = [
-		{
-			kanji: '読',
-			title: 'Furigana over every kanji',
-			body: 'Readings worked out word by word, so 光る reads ひかる and not a guess. Romaji too, when you want it.'
-		},
-		{
-			kanji: '語',
-			title: 'Every word, explained',
-			body: 'Tap a word for its meaning in this line, from JMdict, with its dictionary form beside the way it’s sung.'
-		},
-		{
-			kanji: '文',
-			title: 'Grammar you can see',
-			body: 'Particles get their job named under them, and conjugations their steps: 探して is 探す in the て form.'
-		},
-		{
-			kanji: '奏',
-			title: 'Follows the song',
-			body: 'Play along with Spotify or the song’s YouTube video, and the line being sung lights up word by word.'
-		},
-		{
-			kanji: '刻',
-			title: 'Timed to the singing',
-			body: 'Word timing from a database of songs timed by hand, or tap along once and it’s yours.'
-		},
-		{
-			kanji: '覚',
-			title: 'Flashcards from your songs',
-			body: 'Each song becomes a deck of its own words. Get one right three times running and it’s learned.'
-		}
-	];
-
-	const steps = [
-		{ n: '一', title: 'Find a song', body: 'Search synced lyrics from LRCLIB, or paste your own.' },
-		{ n: '二', title: 'Read along', body: 'Furigana, meanings, and grammar, line by line, as it plays.' },
-		{ n: '三', title: 'Keep the words', body: 'Study the song’s words as flashcards until they stick.' }
-	];
-
 </script>
 
 <Seo
-	title="Utanabi: learn Japanese through song lyrics"
-	description="Utanabi reads the songs you love for you: furigana over every kanji, each word's meaning and grammar, flashcards, and lyrics that follow along with Spotify or YouTube. Free for Windows, Mac, Linux, Android, and the browser."
+	title="Utanabi: learn Japanese through the songs you love"
+	description="Sing along. Tap a word. Learn it for good. Utanabi reads along as the song plays, gives any word's meaning, and teaches a song a few lines at a time. For Mac, Windows, Linux, Android, and iPhone."
 	image="/images/utanabi/og.jpg"
-	imageAlt="Utanabi: learn Japanese from the songs you already love"
+	imageAlt="Utanabi: learn Japanese through the songs you love"
 	imageSize={{ width: 1200, height: 630 }}
 />
 
-<div class="ut">
-	<section class="hero">
-		<div class="hero-inner">
-			<div class="mark"><Peony size={148} /></div>
-			<p class="name">
-				<span class="wordmark">Utanabi</span>
-				<span class="kana" lang="ja"><ruby>歌<rt>うた</rt></ruby><ruby>学<rt>な</rt></ruby>び</span>
-			</p>
-			<h1>Learn Japanese from the songs you already love.</h1>
-			<p class="lede">
-				Utanabi reads every lyric for you: furigana over the kanji, what each word means and why it’s there, and
-				flashcards to keep them. Play the song, and the words light up as they’re sung.
-			</p>
-			<div class="ctas">
-				<a class="cta primary" href="#download" onclick={() => mine && (chosen = mine.id)}>
-					{mine?.cta ?? 'Get Utanabi'}
-				</a>
-				<a class="cta" href="#try">See it in action</a>
+<div class="ut" data-sky={sky}>
+	<div class="nav-band" aria-hidden="true"></div>
+	<div class="page">
+		<section class="hero" bind:this={hero} aria-labelledby="ut-title">
+			<div class="sky" aria-hidden="true">
+				{#if showFireworks && hero}<Fireworks host={hero} {lineStart} {paused} />{/if}
 			</div>
-			<p class="fine">Free and open source · Windows, Mac, Linux, Android, and any browser</p>
-		</div>
-	</section>
-
-	<section id="try" class="band">
-		<div class="split">
-			<div class="copy">
-				<p class="kicker">Every line, read for you</p>
-				<h2>Tap a word. It tells you everything.</h2>
-				<p>
-					This is Utanabi’s song view, working, with a verse written for this page. The line being sung sweeps from
-					word to word. Switch the reading aids the way you would in the app, and tap any word to see what it means and
-					what it’s doing in the line.
+			<div class="inner">
+				<p class="brand" data-clear>
+					<Wordmark />
+					{#if hello}<span class="greeting"
+							><span lang="ja">{hello.ja}</span> <span class="greeting-en">{hello.en}</span></span
+						>{/if}
 				</p>
-				<ul class="ticks">
-					<li>Particles like <span lang="ja">を</span> and <span lang="ja">が</span> named for what they do</li>
-					<li>The meaning that fits this line, not the first in the dictionary</li>
-					<li>Spoken forms like <span lang="ja">ねえ</span> for <span lang="ja">ない</span> read as what they are</li>
-				</ul>
-			</div>
-			<div class="stage"><LyricDemo /></div>
-		</div>
-	</section>
 
-	<section class="band features" aria-labelledby="features-title">
-		<p class="kicker center">What it does</p>
-		<h2 id="features-title" class="center">Everything between hearing a song and understanding it.</h2>
-		<ul class="grid">
-			{#each features as f (f.title)}
-				<li class="feature">
-					<span class="glyph" lang="ja" aria-hidden="true">{f.kanji}</span>
-					<h3>{f.title}</h3>
-					<p>{f.body}</p>
-				</li>
-			{/each}
-		</ul>
-	</section>
+				<div class="hero-grid">
+					<div class="pitch">
+						<LyricDemo onsing={(start) => (lineStart = start)} />
+						<h1 id="ut-title" data-clear>Learn Japanese through the songs you love</h1>
+						<p class="lede" data-clear>Sing along. Tap a word. Learn it for good.</p>
+					</div>
 
-	<section class="band steps" aria-labelledby="steps-title">
-		<h2 id="steps-title" class="center">Three steps, any song.</h2>
-		<ol class="step-list">
-			{#each steps as s (s.n)}
-				<li>
-					<span class="step-n" lang="ja" aria-hidden="true">{s.n}</span>
-					<h3>{s.title}</h3>
-					<p>{s.body}</p>
-				</li>
-			{/each}
-		</ol>
-	</section>
-
-	<section id="download" class="band download" aria-labelledby="download-title">
-		<p class="kicker center">Get Utanabi</p>
-		<h2 id="download-title" class="center">Free, wherever you listen.</h2>
-		<p class="proof center">
-			Every release is built and started on Windows, Mac, and Linux, and run as a server, before it ships, with the
-			dictionary checked inside each one.
-		</p>
-
-		<div class="tabs" role="tablist" aria-label="Utanabi for each platform">
-			{#each platforms as p, i (p.id)}
-				<button
-					type="button"
-					role="tab"
-					id="tab-{p.id}"
-					aria-selected={chosen === p.id}
-					aria-controls="panel"
-					tabindex={chosen === p.id ? 0 : -1}
-					onclick={() => (chosen = p.id)}
-					onkeydown={(e) => onTabKey(e, i)}
-					>{p.label}{#if detected === p.id}<span class="yours">yours</span>{/if}</button
-				>
-			{/each}
-		</div>
-
-		<div class="panel" id="panel" role="tabpanel" aria-labelledby="tab-{shown.id}">
-			<p class="runs">{shown.runs}</p>
-			{#each shown.options as option (option.title)}
-				<div class="option">
-					<h3>{option.title}</h3>
-					{#if option.intro}<p>{option.intro}</p>{/if}
-					{#if option.link}
-						<a class="cta primary wide" href={option.link.href}>{option.link.label}</a>
-					{/if}
-					{#if option.command}
-						<div class="command">
-							<code>{option.command}</code>
-							<button type="button" class="copy-btn" onclick={() => copy(option.command ?? '')}
-								>{copied === option.command ? 'Copied' : 'Copy'}</button
-							>
-						</div>
-					{/if}
-					{#if option.then}<p class="then">
-							{option.then}{#if option.thenCode}&nbsp;<code class="inline">{option.thenCode}</code>{/if}
-						</p>{/if}
+					<section class="card" aria-labelledby="web-title" data-clear>
+						<h2 id="web-title">Use it in your browser</h2>
+						<p class="muted">Sign in at utanabi.com with a passkey. No password: Face ID, fingerprint, or PIN.</p>
+						<a class="button primary" href={webApp}>Sign in at utanabi.com</a>
+						<a class="button" href={downloadPage}><Download size={18} aria-hidden="true" />Get the app</a>
+						<p class="muted small">New accounts join with an invite.</p>
+					</section>
 				</div>
-			{/each}
-			{#each shown.notes as note (note)}
-				<p class="note">{note}</p>
-			{/each}
-		</div>
 
-		<ul class="platforms" aria-label="Where Utanabi runs">
-			{#each where as w (w.name)}
-				<li class:ready={w.ready}>
-					<span class="p-name">{w.name}</span>
-					<span class="p-state">{w.state}</span>
-					<span class="p-detail">{w.detail}</span>
+				<section class="features" aria-labelledby="features-title" data-clear>
+					<h2 id="features-title" class="sr-only">What Utanabi does</h2>
+					<ul>
+						{#each features as feature (feature.text)}
+							<li><feature.icon size={20} aria-hidden="true" />{feature.text}</li>
+						{/each}
+					</ul>
+				</section>
+			</div>
+		</section>
+
+		<section class="band shots" aria-labelledby="shots-title">
+			<h2 id="shots-title">In the app</h2>
+			<p class="muted">The same on your phone, your computer, and the web.</p>
+			<div class="shot-grid">
+				{#each shots as shot (shot.caption)}
+					<figure class:wide={shot.wide}>
+						<div class="frame">
+							<enhanced:img
+								class="for-dark"
+								src={shot.dark}
+								alt={shot.alt}
+								loading="lazy"
+								sizes={shot.wide ? '(min-width: 1160px) 1100px, 100vw' : '(min-width: 720px) 300px, 80vw'}
+							/>
+							<enhanced:img
+								class="for-light"
+								src={shot.light}
+								alt={shot.alt}
+								loading="lazy"
+								sizes={shot.wide ? '(min-width: 1160px) 1100px, 100vw' : '(min-width: 720px) 300px, 80vw'}
+							/>
+						</div>
+						<figcaption>{shot.caption}</figcaption>
+					</figure>
+				{/each}
+			</div>
+		</section>
+
+		<section id="download" class="band apps" aria-labelledby="apps-title">
+			<div class="apps-head">
+				<div>
+					<h2 id="apps-title">Take it with you</h2>
+					<p class="muted">Mac, Windows, Linux, Android, and iPhone</p>
+				</div>
+				<a class="button" href={downloadPage}><Download size={18} aria-hidden="true" />Get the app</a>
+			</div>
+
+			<ul class="platforms">
+				{#each platforms as platform (platform.name)}
+					<li class="platform">
+						<h3>{platform.name}</h3>
+						<p class="muted small">{platform.runsOn}</p>
+						<div class="files">
+							{#each platform.files as file (file.file)}
+								<a class="button file" href={latestFile(file.file)}
+									><Download size={16} aria-hidden="true" />{file.label}<span class="note">{file.note}</span></a
+								>
+							{/each}
+						</div>
+						{#each platform.commands as command (command.label)}
+							<p class="command-label">{command.label}</p>
+							<div class="command">
+								<code>{command.text}</code>
+								<button type="button" class="copy" onclick={() => copy(command.text)}
+									>{copied === command.text ? 'Copied' : 'Copy'}</button
+								>
+							</div>
+						{/each}
+					</li>
+				{/each}
+				<li class="platform">
+					<h3>iPhone and iPad</h3>
+					<p class="muted small">Safari, from your Home Screen</p>
+					<p class="safari">
+						Open <a href={webApp}>utanabi.com</a> in Safari, tap Share, then Add to Home Screen.
+					</p>
 				</li>
-			{/each}
-		</ul>
-		<p class="source">
-			Every file, with its SHA-256, is on <a href={latest}>the release page</a>. Or build it yourself: it’s one
-			codebase for all of them, <a href={repo}>open source on GitHub</a>.
-		</p>
-	</section>
+			</ul>
+			<p class="releases muted">
+				Release files and their SHA-256s are on <a href={releases}>utanabi-releases</a>.
+			</p>
+		</section>
 
-	<section class="band closing">
-		<Peony size={72} />
-		<h2>Your songs, your pace, every device.</h2>
-		<p>
-			No account on your computer or phone: your songs, readings, and progress stay there, and Utanabi only goes
-			online to fetch lyrics and look up timings. Run your own server, and share it with friends, each with their own
-			library.
-		</p>
-		<div class="ctas">
-			<a class="cta primary" href="#download" onclick={() => mine && (chosen = mine.id)}>
-				{mine?.cta ?? 'Get Utanabi'}
-			</a>
-			<a class="cta" href={repo}>View the source</a>
-		</div>
-	</section>
-
-	<footer class="credits">
-		<p>
-			Word meanings from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>, by
-			the Electronic Dictionary Research and Development Group, under
-			<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Readings by kagome with the IPA
-			dictionary. Synced lyrics from <a href="https://lrclib.net">LRCLIB</a>. Word timings from the
-			<a href="https://github.com/amll-dev/amll-ttml-db">AMLL TTML DB</a>, timed by hand by its contributors.
-		</p>
-		<p>Utanabi is made by {site.name}. Spotify and YouTube are trademarks of their owners; Utanabi isn’t affiliated with them.</p>
-	</footer>
+		<footer class="credits">
+			<p>
+				Meanings from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>, by the
+				Electronic Dictionary Research and Development Group, under
+				<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Sentences from
+				<a href="https://tatoeba.org">Tatoeba</a>. Readings by kagome with the IPA dictionary. Synced lyrics from
+				<a href="https://lrclib.net">LRCLIB</a>. Word timings from the
+				<a href="https://github.com/amll-dev/amll-ttml-db">AMLL TTML DB</a>.
+			</p>
+			<p>
+				Utanabi is made by {site.name}. Spotify and YouTube are trademarks of their owners; Utanabi isn’t affiliated with
+				them.{#if showFireworks && moving}
+					<button type="button" class="pause" onclick={toggleShow}
+						>{paused ? 'Play the fireworks' : 'Pause the fireworks'}</button
+					>{/if}
+			</p>
+		</footer>
+	</div>
 </div>
 
 <style>
+	/* Utanabi's Night stage palette, dark by default and light where the device asks for it, as utanabi.com. */
 	.ut {
 		--bg: #0f1420;
-		--bg-deep: #0a0e17;
 		--surface: #18202f;
 		--surface-strong: #273044;
 		--fg: #f2f4f8;
 		--muted: #a3acbe;
-		--amber: #f5b544;
-		--amber-light: #ffd27f;
-		--pink: #ff8fb8;
-		--serif: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
-		--jp: 'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+		--dim: #8a93a6;
+		--accent: #f5b544;
+		--accent-strong: #ffd27f;
+		--accent-mark: #f5b544;
+		--on-accent: #0f1420;
+		--link: #f5b544;
+		--spark: #ff8fb8;
+		--hairline: color-mix(in srgb, var(--fg) 10%, transparent);
+		--hairline-strong: color-mix(in srgb, var(--fg) 18%, transparent);
+		--jp: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', 'Zen Kaku Gothic New', sans-serif;
 
-		/* Out to the edges, under the site's nav, so the page is a stage of its own. */
-		position: relative;
-		margin-top: calc(-1 * var(--nav-h));
-		background:
-			radial-gradient(1200px 600px at 50% -10%, rgb(245 181 68 / 0.16), transparent 60%),
-			radial-gradient(900px 500px at 85% 30%, rgb(255 143 184 / 0.08), transparent 60%),
-			linear-gradient(var(--bg), var(--bg-deep));
 		color: var(--fg);
-		overflow: hidden;
+		overflow-x: clip;
+		color-scheme: dark;
+	}
+	@media (prefers-color-scheme: light) {
+		.ut {
+			--bg: #f5f6f9;
+			--surface: #ffffff;
+			--surface-strong: #e6e9f0;
+			--fg: #121826;
+			--muted: #4a5468;
+			--dim: #5c6678;
+			--accent: #f5b544;
+			--accent-strong: #ffc964;
+			--accent-mark: #b06f00;
+			--on-accent: #0f1420;
+			--link: #8a5100;
+			--spark: #c2185b;
+			color-scheme: light;
+		}
+		/* The site's nav stays dark: under it, a band of the site's own night. */
+		.nav-band {
+			height: var(--nav-h);
+			background: #0a0b0f;
+		}
+	}
+
+	.page {
+		position: relative;
+		isolation: isolate;
+		background: var(--bg);
 	}
 	.ut :global(a) {
 		color: inherit;
@@ -428,475 +294,387 @@
 	h1,
 	h2,
 	h3 {
-		font-family: var(--serif);
-		font-optical-sizing: auto;
-		letter-spacing: -0.01em;
 		margin: 0;
-	}
-	h2 {
-		font-size: clamp(1.75rem, 5vw, 2.75rem);
-		line-height: 1.15;
-		font-weight: 600;
-	}
-	h3 {
-		font-size: 1.25rem;
-		font-weight: 600;
+		letter-spacing: -0.02em;
 	}
 	p {
 		margin: 0;
 	}
-	.center {
-		text-align: center;
-		margin-inline: auto;
-	}
-	.kicker {
-		margin-bottom: 0.75rem;
-		color: var(--amber);
-		font-size: 0.8125rem;
-		font-weight: 700;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-	}
-
-	.hero {
-		padding: calc(var(--nav-h) + 3.5rem) 1.25rem 4.5rem;
-		text-align: center;
-	}
-	.hero-inner {
-		max-width: 46rem;
-		margin-inline: auto;
-	}
-	.mark {
-		display: grid;
-		place-items: center;
-		margin-bottom: 1.25rem;
-	}
-	.name {
-		display: flex;
-		align-items: baseline;
-		justify-content: center;
-		gap: 0.75rem;
-		margin-bottom: 1.25rem;
-	}
-	.wordmark {
-		font-family: var(--serif);
-		font-size: 1.5rem;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-	}
-	.kana {
-		font-family: var(--jp);
-		font-size: 1.35rem;
-		font-weight: 700;
-		color: var(--amber);
-	}
-	.kana rt {
+	.muted {
 		color: var(--muted);
-		font-size: 0.5em;
-		font-weight: 500;
 	}
-	h1 {
-		font-size: clamp(2.25rem, 8vw, 4.25rem);
-		line-height: 1.05;
-		font-weight: 650;
-		text-wrap: balance;
-	}
-	.lede {
-		max-width: 36rem;
-		margin: 1.5rem auto 0;
-		color: var(--muted);
-		font-size: clamp(1.05rem, 2.4vw, 1.2rem);
-		line-height: 1.6;
-		text-wrap: pretty;
-	}
-	.ctas {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.75rem;
-		margin-top: 2rem;
-	}
-	.cta {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.55rem;
-		min-height: 52px;
-		padding: 0 1.5rem;
-		border: 1px solid var(--surface-strong);
-		border-radius: 999px;
-		background: rgb(255 255 255 / 0.03);
-		color: var(--fg);
-		font-weight: 650;
-		text-decoration: none;
-		transition:
-			transform 0.2s,
-			background 0.2s,
-			border-color 0.2s;
-	}
-	.cta:hover {
-		transform: translateY(-1px);
-		border-color: var(--muted);
-	}
-	.cta.primary {
-		border-color: var(--amber);
-		background: var(--amber);
-		color: var(--bg);
-		box-shadow: 0 10px 30px -10px rgb(245 181 68 / 0.55);
-	}
-	.cta.primary:hover {
-		background: var(--amber-light);
-		border-color: var(--amber-light);
-	}
-	.cta.wide {
-		width: 100%;
-		margin-top: 1rem;
-	}
-	.fine {
-		margin-top: 1rem;
-		color: var(--muted);
+	.small {
 		font-size: 0.875rem;
 	}
 
-	.band {
-		max-width: var(--max-w);
-		margin-inline: auto;
-		padding: 4.5rem 1.25rem;
-	}
-	.split {
-		display: grid;
-		gap: 2.5rem;
-		align-items: center;
-	}
-	.copy p:not(.kicker) {
-		margin-top: 1rem;
-		color: var(--muted);
-		font-size: 1.05rem;
-		line-height: 1.65;
-	}
-	.ticks {
-		margin: 1.5rem 0 0;
-		padding: 0;
-		list-style: none;
-		display: grid;
-		gap: 0.65rem;
-	}
-	.ticks li {
+	.hero {
 		position: relative;
-		padding-left: 1.6rem;
-		color: var(--fg);
 	}
-	.ticks li::before {
-		content: '';
+	/* The sky behind the hero: darker overhead and a little lighter toward the horizon, fading into the page. */
+	.sky {
+		--sky-top: color-mix(in srgb, var(--bg), #000 25%);
+		--sky-horizon: color-mix(in srgb, var(--bg), var(--fg) 7%);
 		position: absolute;
-		left: 0.15rem;
-		top: 0.55em;
-		width: 0.55rem;
-		height: 0.55rem;
-		border-radius: 50%;
-		background: var(--amber);
-		box-shadow: 0 0 0 4px rgb(245 181 68 / 0.18);
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(var(--sky-top), var(--sky-horizon) 75%, var(--bg));
 	}
-	.ticks span {
-		font-family: var(--jp);
-		color: var(--amber-light);
+	[data-sky='dusk'] .sky {
+		--sky-horizon: color-mix(in srgb, color-mix(in srgb, var(--bg), var(--spark) 12%), var(--accent) 8%);
 	}
-	.stage {
-		width: 100%;
-		max-width: 30rem;
-		margin-inline: auto;
+	[data-sky='dawn'] .sky {
+		--sky-horizon: color-mix(in srgb, var(--bg), #6fa8ff 10%);
 	}
-
-	.features h2 {
-		max-width: 34rem;
-	}
-	.grid {
-		display: grid;
-		gap: 1rem;
-		margin: 2.5rem 0 0;
-		padding: 0;
-		list-style: none;
-	}
-	.feature {
-		position: relative;
-		padding: 1.5rem;
-		border: 1px solid var(--surface-strong);
-		border-radius: 22px;
-		background: linear-gradient(180deg, rgb(24 32 47 / 0.85), rgb(24 32 47 / 0.45));
-		overflow: hidden;
-	}
-	.glyph {
-		position: absolute;
-		right: -0.1em;
-		top: -0.2em;
-		font-family: var(--jp);
-		font-size: 6.5rem;
-		font-weight: 700;
-		line-height: 1;
-		color: rgb(245 181 68 / 0.09);
-	}
-	.feature h3 {
-		position: relative;
-	}
-	.feature p {
-		position: relative;
-		margin-top: 0.6rem;
-		color: var(--muted);
-		line-height: 1.6;
+	@media (prefers-color-scheme: light) {
+		.ut .sky {
+			--sky-top: color-mix(in srgb, var(--bg), #6fa8ff 14%);
+			--sky-horizon: color-mix(in srgb, var(--bg), #fff 40%);
+		}
 	}
 
-	.step-list {
-		display: grid;
-		gap: 1rem;
-		margin: 2.5rem 0 0;
-		padding: 0;
-		list-style: none;
+	.inner {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: calc(var(--nav-h) + 1.5rem) clamp(1rem, 4vw, 2rem) 3rem;
 	}
-	.step-list li {
-		padding: 1.25rem 1.5rem;
-		border-left: 2px solid var(--amber);
+	@media (prefers-color-scheme: light) {
+		.inner {
+			padding-top: 1.5rem;
+		}
 	}
-	.step-n {
-		display: block;
-		font-family: var(--jp);
-		font-size: 2.25rem;
-		font-weight: 700;
-		line-height: 1;
-		color: var(--amber);
-		margin-bottom: 0.5rem;
-	}
-	.step-list p {
-		margin-top: 0.4rem;
-		color: var(--muted);
-	}
-
-	.tabs {
+	.brand {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.35rem;
-		margin: 2.5rem auto 0;
-		padding: 0.35rem;
-		max-width: 44rem;
-		border-radius: 24px;
-		background: var(--surface);
+		align-items: flex-end;
+		gap: 0.75rem;
+		width: fit-content;
+		line-height: 1;
 	}
-	.tabs button {
-		flex: 1 0 auto;
+	.greeting {
+		padding-bottom: 0.4rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+		white-space: nowrap;
+	}
+	.greeting [lang='ja'] {
+		color: var(--fg);
+		font-family: var(--jp);
+		font-weight: 600;
+	}
+
+	.hero-grid {
+		display: flex;
+		flex-direction: column;
+		gap: 2rem;
+		margin-top: 1rem;
+	}
+	.pitch {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+		min-width: 0;
+		padding-top: 8rem;
+	}
+	h1 {
+		width: fit-content;
+		margin-top: 0.75rem;
+		font-size: 1.75rem;
+		line-height: 1.15;
+		text-wrap: balance;
+	}
+	.lede {
+		width: fit-content;
+		color: var(--muted);
+		font-size: 1.0625rem;
+	}
+
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+		padding: 1.5rem;
+		border-radius: 16px;
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+	}
+	.card h2 {
+		font-size: 1.25rem;
+	}
+
+	.button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
 		min-height: 44px;
 		padding: 0 1rem;
-		border: 0;
+		border: 1px solid var(--hairline-strong);
 		border-radius: 999px;
-		background: transparent;
-		color: var(--muted);
-		font: inherit;
-		font-size: 0.925rem;
-		font-weight: 650;
-		white-space: nowrap;
-		cursor: pointer;
+		background: var(--surface);
+		color: var(--fg);
+		font-weight: 600;
+		text-decoration: none;
+		transition: background 0.15s;
 	}
-	.tabs button[aria-selected='true'] {
-		background: var(--amber);
-		color: var(--bg);
+	.button:hover {
+		background: var(--surface-strong);
 	}
-	.panel {
-		max-width: 44rem;
-		margin: 1rem auto 0;
-		padding: 1.5rem;
-		border: 1px solid var(--surface-strong);
-		border-radius: 24px;
-		background: rgb(24 32 47 / 0.7);
+	.ut .button.primary {
+		border-color: var(--accent);
+		background: var(--accent);
+		color: var(--on-accent);
 	}
-	.panel > p {
+	.button.primary:hover {
+		background: var(--accent-strong);
+	}
+
+	.features {
+		margin-top: 3rem;
+	}
+	.features ul {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.features li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.75rem 1rem;
+		border-radius: 16px;
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+		font-weight: 600;
+	}
+	.features li :global(svg) {
+		flex: none;
+		color: var(--link);
+	}
+
+	.band {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 3rem clamp(1rem, 4vw, 2rem);
+	}
+	.band > h2,
+	.apps-head h2 {
+		font-size: clamp(1.5rem, 4vw, 2rem);
+	}
+	.band > h2 + p {
 		margin-top: 0.5rem;
+	}
+
+	.shot-grid {
+		display: grid;
+		gap: 2rem;
+		margin-top: 2rem;
+	}
+	figure {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 0;
+	}
+	.frame {
+		width: 100%;
+		max-width: 300px;
+		overflow: hidden;
+		border-radius: 24px;
+		box-shadow: inset 0 0 0 1px var(--hairline), 0 20px 50px -30px rgb(0 0 0 / 0.6);
+	}
+	.wide .frame {
+		max-width: none;
+		border-radius: 12px;
+	}
+	.frame :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.frame :global(.for-light) {
+		display: none;
+	}
+	@media (prefers-color-scheme: light) {
+		.frame :global(.for-dark) {
+			display: none;
+		}
+		.frame :global(.for-light) {
+			display: block;
+		}
+	}
+	figcaption {
+		font-weight: 600;
+	}
+
+	.apps-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.apps-head p {
+		margin-top: 0.25rem;
+	}
+	.platforms {
+		display: grid;
+		gap: 0.75rem;
+		margin: 2rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.platform {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		min-width: 0;
+		padding: 1.25rem;
+		border-radius: 16px;
+		background: var(--surface);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+	}
+	.platform h3 {
+		font-size: 1.125rem;
+	}
+	.files {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+	}
+	.file .note {
 		color: var(--muted);
+		font-weight: 500;
+		font-size: 0.875rem;
+	}
+	.command-label {
+		margin-top: 1rem;
+		color: var(--muted);
+		font-size: 0.8125rem;
+		font-weight: 650;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 	.command {
 		display: flex;
-		align-items: stretch;
+		align-items: center;
 		gap: 0.5rem;
-		margin-top: 1rem;
-		padding: 0.4rem 0.4rem 0.4rem 1rem;
-		border-radius: 14px;
-		background: var(--bg-deep);
-		border: 1px solid var(--surface-strong);
+		margin-top: 0.35rem;
+		padding: 0.35rem 0.35rem 0.35rem 0.85rem;
+		border-radius: 12px;
+		background: var(--bg);
+		box-shadow: inset 0 0 0 1px var(--hairline);
 	}
 	.command code {
 		flex: 1;
 		min-width: 0;
-		align-self: center;
-		/* The whole command shows, wrapped, so you can read what you're about to run. */
-		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 		font-family: var(--font-mono);
-		font-size: 0.875rem;
-		color: var(--amber-light);
-		scrollbar-width: thin;
-		padding: 0.6rem 0;
+		font-size: 0.8125rem;
+		line-height: 1.5;
 	}
-	.copy-btn {
+	.copy {
 		flex: none;
-		min-width: 76px;
+		min-width: 68px;
 		min-height: 44px;
 		border: 0;
-		border-radius: 10px;
+		border-radius: 8px;
 		background: var(--surface-strong);
 		color: var(--fg);
 		font: inherit;
-		font-weight: 650;
+		font-weight: 600;
 		cursor: pointer;
 	}
-	.panel .then {
-		margin-top: 0.85rem;
-		color: var(--fg);
+	.safari {
+		margin-top: 0.75rem;
 	}
-	.inline {
-		padding: 0.1rem 0.4rem;
-		border-radius: 6px;
-		background: var(--bg-deep);
-		color: var(--amber-light);
-		font-family: var(--font-mono);
-		font-size: 0.85em;
-		white-space: nowrap;
-	}
-	.panel .note {
-		margin-top: 0.6rem;
-		font-size: 0.9rem;
-	}
-
-	.proof {
-		max-width: 34rem;
-		margin-top: 1rem;
-		color: var(--muted);
-	}
-	.runs {
-		color: var(--amber);
-		font-weight: 650;
-		font-size: 0.9rem;
-	}
-	.option {
-		margin-top: 1.25rem;
-	}
-	.option > p {
-		margin-top: 0.5rem;
-		color: var(--muted);
-	}
-	.yours {
-		margin-left: 0.4rem;
-		padding: 0.05rem 0.4rem;
-		border-radius: 999px;
-		background: rgb(15 20 32 / 0.25);
-		font-size: 0.7rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
-	.tabs button:not([aria-selected='true']) .yours {
-		background: rgb(245 181 68 / 0.16);
-		color: var(--amber);
-	}
-	.source {
-		margin-top: 1.5rem;
-		text-align: center;
-		color: var(--muted);
-	}
-	.source a {
-		color: var(--amber-light);
+	.safari a,
+	.releases a,
+	.credits a,
+	.pause {
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
-	.platforms {
-		display: grid;
-		gap: 0.6rem;
-		max-width: 44rem;
-		margin: 2rem auto 0;
-		padding: 0;
-		list-style: none;
-	}
-	.platforms li {
-		display: grid;
-		grid-template-columns: 1fr auto;
-		gap: 0.15rem 1rem;
-		padding: 0.9rem 1.1rem;
-		border-radius: 16px;
-		background: rgb(24 32 47 / 0.5);
-	}
-	.p-name {
-		font-weight: 650;
-	}
-	.p-state {
-		justify-self: end;
-		color: var(--muted);
-		font-size: 0.875rem;
-		font-weight: 650;
-	}
-	.ready .p-state {
-		color: var(--amber);
-	}
-	.p-detail {
-		grid-column: 1 / -1;
-		color: var(--muted);
-		font-size: 0.9rem;
-	}
-
-	.closing {
-		display: grid;
-		justify-items: center;
-		gap: 1rem;
-		text-align: center;
-	}
-	.closing p {
-		max-width: 34rem;
-		color: var(--muted);
-		font-size: 1.05rem;
-	}
-	.closing .ctas {
-		margin-top: 0.5rem;
+	.releases {
+		margin-top: 1.5rem;
 	}
 
 	.credits {
-		max-width: 44rem;
-		margin: 0 auto;
-		padding: 2rem 1.25rem 4rem;
 		display: grid;
 		gap: 0.75rem;
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 1rem clamp(1rem, 4vw, 2rem) 4rem;
 		color: var(--muted);
 		font-size: 0.85rem;
 		line-height: 1.6;
-		text-align: center;
 	}
-	.credits a {
-		text-decoration: underline;
-		text-underline-offset: 2px;
+	.pause {
+		min-height: 24px;
+		margin-left: 0.25rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
 	}
 
 	.ut :global(a:focus-visible),
 	.ut button:focus-visible {
-		outline: 2px solid var(--amber);
+		outline: 2px solid var(--accent-mark);
 		outline-offset: 3px;
 	}
 
-	@media (min-width: 720px) {
-		.grid {
-			grid-template-columns: repeat(2, 1fr);
-		}
-		.step-list {
-			grid-template-columns: repeat(3, 1fr);
-		}
-		.platforms {
-			grid-template-columns: repeat(2, 1fr);
+	@media (max-width: 479px) {
+		.greeting-en {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 	}
-	@media (min-width: 960px) {
-		.split {
+	@media (min-width: 720px) {
+		.shot-grid {
 			grid-template-columns: 1fr 1fr;
-			gap: 4rem;
 		}
-		.grid {
-			grid-template-columns: repeat(3, 1fr);
+		.wide {
+			grid-column: 1 / -1;
 		}
-		.hero {
-			padding-top: calc(var(--nav-h) + 5rem);
+		.platforms {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 860px) {
+		.hero-grid {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+			align-items: start;
+			gap: 2rem;
+		}
+		.card {
+			margin-top: 2rem;
+		}
+		.pitch {
+			padding-top: 3rem;
+		}
+		h1 {
+			font-size: 2.25rem;
+		}
+		.features ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.features ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.platforms {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 </style>
