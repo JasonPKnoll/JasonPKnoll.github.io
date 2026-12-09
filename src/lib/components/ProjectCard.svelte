@@ -1,19 +1,28 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ArrowUpRight, Trophy } from '@lucide/svelte';
-	import type { Project } from '#lib/projects.ts';
+	import { ArrowUpRight, Download, Trophy } from '@lucide/svelte';
+	import type { CardLink, CardProject } from '#lib/projects.ts';
 	import { categories } from '#lib/projects.ts';
 	import BrandIcon from './BrandIcon.svelte';
 
-	let { project, featured = false }: { project: Project; featured?: boolean } = $props();
+	// href is where the card leads, for a project with a page of its own (Utanabi); the rest have one under /projects.
+	let {
+		project,
+		featured = false,
+		href
+	}: { project: CardProject; featured?: boolean; href?: string } = $props();
 
-	// One repo reads "Code"; several use the first word of each label ("Backend", "Frontend").
-	const short = (label: string) => (project.links.length > 1 ? label.split(' ')[0] : 'Code');
-	const full = (label: string) => (label.includes('GitHub') ? label : `${label} on GitHub`);
+	const page = $derived(href ?? resolve('/projects/[slug]', { slug: project.slug }));
+
+	// One repo reads "Code"; several use the first word of each label ("Backend", "Frontend"), unless it names its own.
+	const short = (link: CardLink) =>
+		link.short ?? (project.links.length > 1 ? link.label.split(' ')[0] : 'Code');
+	const full = (link: CardLink) =>
+		link.icon === 'download' || link.label.includes('GitHub') ? link.label : `${link.label} on GitHub`;
 </script>
 
 <!-- The title link stretches over the whole card, so the repo links can sit on top of it. -->
-<article class="card" class:featured>
+<article class="card {project.tone ?? ''}" class:featured>
 	{#if project.links.length}
 		<div class="repos">
 			{#each project.links as link (link.href)}
@@ -22,11 +31,15 @@
 					href={link.href}
 					target="_blank"
 					rel="noopener noreferrer"
-					aria-label="{project.name}: {full(link.label)}"
-					title={full(link.label)}
+					aria-label="{project.name}: {full(link)}"
+					title={full(link)}
 				>
-					<BrandIcon name="github" size={15} />
-					{short(link.label)}
+					{#if link.icon === 'download'}
+						<Download size={15} aria-hidden="true" />
+					{:else}
+						<BrandIcon name="github" size={15} />
+					{/if}
+					{short(link)}
 				</a>
 			{/each}
 		</div>
@@ -48,7 +61,8 @@
 			<span class="cat mono">{categories[project.category]}</span>
 		</div>
 		<h3>
-			<a class="main" href={resolve('/projects/[slug]', { slug: project.slug })}>{project.name}</a>
+			<a class="main" href={page}>{project.name}</a>
+			{#if project.tone === 'utanabi'}<span class="kanji" lang="ja" aria-hidden="true">歌那火</span>{/if}
 			<ArrowUpRight class="arrow" size={20} />
 		</h3>
 		{#if project.highlight}
@@ -81,7 +95,18 @@
 	.card:hover {
 		transform: translateY(-4px);
 		border-color: var(--border-strong);
-		box-shadow: 0 24px 60px -30px rgb(124 242 201 / 0.25);
+		box-shadow: 0 24px 60px -30px var(--card-glow, rgb(124 242 201 / 0.25));
+	}
+	/* Utanabi's card takes its app's amber where the site uses its mint. */
+	.card.utanabi {
+		--card-glow: rgb(245 181 68 / 0.3);
+		--accent: #f5b544;
+	}
+	.kanji {
+		font-size: 0.85em;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: #f5b544;
 	}
 	.main::after {
 		content: '';
@@ -227,6 +252,10 @@
 		padding: 2rem;
 		justify-content: center;
 	}
+	/* The links sit in the body's top right on a wide card, so its kicker and category start below them. */
+	.featured:has(.repos) .body {
+		padding-top: 4.5rem;
+	}
 	.featured h3 {
 		font-size: 1.75rem;
 	}
@@ -236,10 +265,12 @@
 		}
 		.featured .cover {
 			aspect-ratio: 16 / 10;
+			min-height: 0;
 			border-right: 0;
 			border-bottom: 1px solid var(--border);
 		}
-		.featured .body {
+		.featured .body,
+		.featured:has(.repos) .body {
 			padding: 1.25rem 1.35rem 1.4rem;
 		}
 	}

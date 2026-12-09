@@ -15,6 +15,8 @@
 		{ href: resolve('/') + '#contact', label: 'Contact' }
 	];
 
+	const utanabi = $derived(page.route.id?.startsWith('/utanabi') === true);
+
 	const isActive = (href: string) =>
 		!href.includes('#') && page.url.pathname.startsWith(href);
 
@@ -30,7 +32,7 @@
 <header class:scrolled class:open>
 	<nav class="container" aria-label="Main">
 		<a class="brand" href={resolve('/')}>
-			<SunMark />
+			<SunMark tone={utanabi ? 'utanabi' : 'site'} />
 			<span>{site.name}</span>
 		</a>
 
