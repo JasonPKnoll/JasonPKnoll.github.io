@@ -9,50 +9,63 @@ export const releases = 'https://github.com/JasonPKnoll/utanabi-releases/release
 // A file of the latest release, by the name without its version that every release also publishes it under.
 export const latestFile = (name: string) => `${releases}/download/${name}`;
 
-export const homebrew = 'brew install --cask jasonpknoll/utanabi/utanabi';
-export const installScript = `curl -fsSL ${latestFile('install.sh')} | sh`;
-
-export type DownloadFile = { label: string; note: string; file: string };
+export type DownloadFile = { label: string; file: string };
+export type PlatformId = 'mac' | 'windows' | 'linux' | 'android';
 export type Platform = {
+	id: PlatformId;
 	name: string;
 	runsOn: string;
-	files: DownloadFile[];
-	commands: { label: string; text: string }[];
+	file: DownloadFile;
+	// Other packages, as small links under the button.
+	also: DownloadFile[];
 };
 
+// One download each. Homebrew, the install script, and the rest are on utanabi.com/download.
 export const platforms: Platform[] = [
 	{
+		id: 'mac',
 		name: 'Mac',
-		runsOn: 'macOS 12 or later, Apple silicon and Intel',
-		files: [{ label: 'Mac app', note: '.zip', file: 'Utanabi-macos.zip' }],
-		commands: [
-			{ label: 'Homebrew', text: homebrew },
-			{ label: 'Install script', text: installScript }
+		runsOn: 'macOS 12 or later',
+		file: { label: '.zip', file: 'Utanabi-macos.zip' },
+		also: []
+	},
+	{
+		id: 'windows',
+		name: 'Windows',
+		runsOn: 'Windows 10 or 11',
+		file: { label: '.exe', file: 'Utanabi-windows-x64-setup.exe' },
+		also: []
+	},
+	{
+		id: 'linux',
+		name: 'Linux',
+		runsOn: '64-bit, GTK 4',
+		file: { label: 'AppImage', file: 'Utanabi-linux-x86_64.AppImage' },
+		also: [
+			{ label: '.deb', file: 'utanabi_amd64.deb' },
+			{ label: '.rpm', file: 'utanabi.x86_64.rpm' }
 		]
 	},
 	{
-		name: 'Windows',
-		runsOn: 'Windows 10 or 11, 64-bit',
-		files: [{ label: 'Installer', note: '.exe', file: 'Utanabi-windows-x64-setup.exe' }],
-		commands: []
-	},
-	{
-		name: 'Linux',
-		runsOn: '64-bit, with GTK 4 and WebKitGTK 6.0',
-		files: [
-			{ label: 'AppImage', note: 'Any distribution', file: 'Utanabi-linux-x86_64.AppImage' },
-			{ label: '.deb', note: 'Debian, Ubuntu', file: 'utanabi_amd64.deb' },
-			{ label: '.rpm', note: 'Fedora', file: 'utanabi.x86_64.rpm' }
-		],
-		commands: []
-	},
-	{
+		id: 'android',
 		name: 'Android',
 		runsOn: 'Android 5 or later',
-		files: [{ label: 'Android app', note: '.apk', file: 'Utanabi-android.apk' }],
-		commands: []
+		file: { label: '.apk', file: 'Utanabi-android.apk' },
+		also: []
 	}
 ];
+
+// The visitor's own device, for the one big button: an iPhone or iPad (iPadOS reports a Mac, with a touch screen),
+// one of the platforms, or null for one that has no app (a Chromebook) or can't be told.
+export function visitorPlatform(userAgent: string, touchPoints: number): PlatformId | 'iphone' | null {
+	if (/iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && touchPoints > 1)) return 'iphone';
+	if (/Android/.test(userAgent)) return 'android';
+	if (/CrOS/.test(userAgent)) return null;
+	if (/Macintosh|Mac OS X/.test(userAgent)) return 'mac';
+	if (/Windows/.test(userAgent)) return 'windows';
+	if (/Linux|X11/.test(userAgent)) return 'linux';
+	return null;
+}
 
 export type Greeting = { ja: string; en: string };
 
