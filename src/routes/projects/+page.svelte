@@ -4,7 +4,7 @@
 	import ProjectCard from '#lib/components/ProjectCard.svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import { breadcrumbs } from '#lib/schema.ts';
-	import { categories, projects } from '#lib/projects.ts';
+	import { categories, projects, utanabiProject } from '#lib/projects.ts';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
 
@@ -16,8 +16,12 @@
 		...Object.entries(categories).map(([id, label]) => ({ id: id as Filter, label }))
 	];
 
+	// Utanabi leads, across the whole grid, with a page of its own rather than one under /projects.
+	const showUtanabi = $derived(filter === 'all' || filter === utanabiProject.category);
+
 	const count = (id: Filter) =>
-		id === 'all' ? projects.length : projects.filter((p) => p.category === id).length;
+		(id === 'all' ? projects.length : projects.filter((p) => p.category === id).length) +
+		(id === 'all' || id === utanabiProject.category ? 1 : 0);
 
 	const visible = $derived(
 		filter === 'all' ? projects : projects.filter((p) => p.category === filter)
@@ -59,6 +63,11 @@
 	</div>
 
 	<ul class="grid">
+		{#if showUtanabi}
+			<li class="wide" in:fade={{ duration: 250 }}>
+				<ProjectCard project={utanabiProject} href={resolve('/utanabi')} featured />
+			</li>
+		{/if}
 		{#each visible as project (project.slug)}
 			<li animate:flip={{ duration: 400 }} in:fade={{ duration: 250 }}>
 				<ProjectCard {project} />
@@ -126,6 +135,9 @@
 	.filters span {
 		font-size: 0.72rem;
 		opacity: 0.6;
+	}
+	.wide {
+		grid-column: 1 / -1;
 	}
 	.grid {
 		display: grid;

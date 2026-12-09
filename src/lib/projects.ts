@@ -5,6 +5,7 @@ import discordCover from '#lib/assets/DiscordBot.png?enhanced';
 import helpCover from '#lib/assets/HelpNetwork.png?enhanced';
 import watchCover from '#lib/assets/WatchMovies.jpeg?enhanced';
 import weatherCover from '#lib/assets/seasonal.jpeg?enhanced';
+import utanabiCover from '#lib/assets/utanabi/word-desktop-dark.png?enhanced';
 
 export type Media = {
 	kind: 'video' | 'image';
@@ -458,6 +459,33 @@ export const projects: Project[] = [
 		groups: []
 	}
 ];
+
+/** A link on a project's card: a repository on GitHub, or a download. */
+export type CardLink = { label: string; href: string; short?: string; icon?: 'github' | 'download' };
+
+/** What a project's card shows. Utanabi's card leads to a page of its own, not one under /projects. */
+export type CardProject = Pick<
+	Project,
+	'slug' | 'name' | 'kicker' | 'category' | 'summary' | 'highlight' | 'cover' | 'coverContain' | 'coverAlt' | 'tech'
+> & { links: CardLink[]; tone?: 'utanabi' };
+
+export const utanabiProject: CardProject = {
+	slug: 'utanabi',
+	name: 'Utanabi',
+	kicker: 'Go · Wails · Svelte',
+	category: 'personal',
+	summary:
+		'Learn Japanese through the songs you love. Lyrics read along as the song plays, any word’s meaning is a tap away, and songs are learned a few lines at a time. For Mac, Windows, Linux, Android, iPhone, and the web.',
+	cover: utanabiCover,
+	coverContain: '#0f1420',
+	coverAlt: 'Utanabi on a computer: lyrics with furigana and each word’s meaning, with 咲いた open beside them.',
+	tech: ['Go', 'Wails 3', 'Svelte 5', 'TypeScript', 'SQLite', 'JMdict'],
+	links: [
+		{ label: 'Download Utanabi', short: 'Download', href: 'https://utanabi.com/download', icon: 'download' },
+		{ label: 'Releases on GitHub', short: 'Releases', href: 'https://github.com/JasonPKnoll/utanabi-releases' }
+	],
+	tone: 'utanabi'
+};
 
 export const categories = {
 	personal: 'Personal',
