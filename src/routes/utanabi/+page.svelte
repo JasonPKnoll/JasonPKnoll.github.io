@@ -1,7 +1,7 @@
 <script lang="ts">
 	import '@fontsource/zen-kaku-gothic-new/500.css';
 	import '@fontsource/zen-kaku-gothic-new/700.css';
-	import { AudioLines, BookOpenText, Download, ListChecks, Pointer } from '@lucide/svelte';
+	import { AudioLines, BookOpenText, Download, ListChecks, Pointer, TriangleAlert } from '@lucide/svelte';
 	import Seo from '#lib/components/Seo.svelte';
 	import Fireworks from '#lib/components/utanabi/Fireworks.svelte';
 	import LyricDemo from '#lib/components/utanabi/LyricDemo.svelte';
@@ -9,13 +9,15 @@
 	import {
 		downloadPage,
 		greeting,
+		iosBrowser,
 		latestFile,
 		loadShowPaused,
 		platforms,
 		releases,
 		saveShowPaused,
 		webApp,
-		type Greeting
+		type Greeting,
+		type IosBrowser
 	} from '#lib/components/utanabi/utanabi.ts';
 	import { site } from '#lib/site.ts';
 	import wordDesktopDark from '#lib/assets/utanabi/word-desktop-dark.png?enhanced';
@@ -64,6 +66,8 @@
 	let paused = $state(false);
 	let moving = $state(false);
 	let showFireworks = $state(false);
+	// On an iPhone or iPad in another browser, or in an app's own, the iPhone card says to open utanabi.com in Safari.
+	let browser = $state<IosBrowser | null>(null);
 
 	$effect(() => {
 		const now = new Date();
@@ -74,6 +78,7 @@
 		moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 		const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 		showFireworks = saveData !== true;
+		browser = iosBrowser(navigator.userAgent, navigator.maxTouchPoints ?? 0);
 	});
 
 	function toggleShow() {
@@ -207,6 +212,22 @@
 				<li class="platform">
 					<h3>iPhone and iPad</h3>
 					<p class="muted small">Safari, from your Home Screen</p>
+					{#if browser && browser.kind !== 'safari'}
+						<div class="not-safari" role="alert">
+							<TriangleAlert size={20} aria-hidden="true" />
+							<div>
+								<p class="not-safari-title">Open utanabi.com in Safari</p>
+								<p>
+									{browser.kind === 'app'
+										? `${browser.name}’s browser can’t add Utanabi to your Home Screen.`
+										: `You’re in ${browser.name}. These steps are Safari’s.`}
+								</p>
+								<button type="button" class="copy" onclick={() => copy(webApp)}
+									>{copied === webApp ? 'Copied' : 'Copy link'}</button
+								>
+							</div>
+						</div>
+					{/if}
 					<p class="safari">
 						Open <a href={webApp}>utanabi.com</a> in Safari, tap Share, then Add to Home Screen.
 					</p>
@@ -589,6 +610,34 @@
 	}
 	.safari {
 		margin-top: 0.75rem;
+	}
+	.not-safari {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+		padding: 0.85rem 1rem;
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+		color: var(--link);
+	}
+	.not-safari > :global(svg) {
+		flex: none;
+		margin-top: 2px;
+	}
+	.not-safari div {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+		color: var(--fg);
+		line-height: 1.5;
+	}
+	.not-safari-title {
+		color: var(--link);
+		font-weight: 700;
+	}
+	.not-safari .copy {
+		padding: 0 1rem;
 	}
 	.safari a,
 	.releases a,

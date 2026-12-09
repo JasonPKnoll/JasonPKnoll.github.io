@@ -142,3 +142,38 @@ export function saveShowPaused(paused: boolean) {
 		// The choice lasts only while the page is open.
 	}
 }
+
+// Which browser an iPhone or iPad visitor is in, as utanabi.com reads it (iosBrowser in the app's lib/install.ts), for
+// Add to Home Screen, which is Safari's: another browser has its own way or none, and an app's own browser (a link
+// opened in Instagram, TikTok) has none at all. Brave and Safari's own view in an app say nothing, so they're Safari.
+// Null off an iPhone or iPad; iPadOS reports a Mac, with a touch screen.
+export type IosBrowser = { kind: 'safari' } | { kind: 'browser' | 'app'; name: string };
+
+const iosApps: [RegExp, string][] = [
+	[/Instagram/, 'Instagram'],
+	[/FBAN|FBAV|FB_IAB|FBIOS/, 'Facebook'],
+	[/musical_ly|BytedanceWebview|TikTok/i, 'TikTok'],
+	[/\bLine\//, 'LINE'],
+	[/LinkedInApp/, 'LinkedIn'],
+	[/Snapchat/, 'Snapchat'],
+	[/Pinterest/, 'Pinterest'],
+	[/Twitter/, 'X'],
+	[/\bGSA\//, 'Google']
+];
+
+const iosBrowsers: [RegExp, string][] = [
+	[/CriOS\//, 'Chrome'],
+	[/FxiOS\//, 'Firefox'],
+	[/EdgiOS\//, 'Edge'],
+	[/OPiOS\/|OPT\//, 'Opera'],
+	[/DuckDuckGo\/|Ddg\//, 'DuckDuckGo'],
+	[/YaBrowser\//, 'Yandex']
+];
+
+export function iosBrowser(userAgent: string, touchPoints: number): IosBrowser | null {
+	const ios = /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && touchPoints > 1);
+	if (!ios) return null;
+	for (const [pattern, name] of iosApps) if (pattern.test(userAgent)) return { kind: 'app', name };
+	for (const [pattern, name] of iosBrowsers) if (pattern.test(userAgent)) return { kind: 'browser', name };
+	return { kind: 'safari' };
+}
