@@ -24,6 +24,7 @@
 		sparks: Spark[];
 		colors: string[];
 	};
+	// x and y are fractions of the canvas, so a star stays put when the page under it changes height.
 	type Star = { x: number; y: number; r: number; a: number; phase: number };
 
 	const riseMs = 650;
@@ -53,6 +54,7 @@
 		let width = 0;
 		let height = 0;
 		let stars: Star[] = [];
+		let starsWidth = -1;
 		let bursts: Burst[] = [];
 		let next = performance.now() + 1200;
 		let lineQueue: { at: number; word: ShowWord }[] = [];
@@ -68,15 +70,20 @@
 			canvas.width = Math.round(width * dpr);
 			canvas.height = Math.round(height * dpr);
 			ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-			const count = Math.round((width * height) / 9000);
-			stars = Array.from({ length: count }, () => ({
-				x: Math.random() * width,
-				y: Math.random() * height * 0.9,
-				r: Math.random() < 0.85 ? 0.8 : 1.4,
-				a: 0.25 + Math.random() * 0.5,
-				phase: Math.random() * Math.PI * 2
-			}));
-			if (still) draw(performance.now());
+			// Scattered again only when the width changes, not as a word's meaning changes the hero's height.
+			if (Math.round(width) !== starsWidth) {
+				starsWidth = Math.round(width);
+				const count = Math.round((width * height) / 9000);
+				stars = Array.from({ length: count }, () => ({
+					x: Math.random(),
+					y: Math.random() * 0.9,
+					r: Math.random() < 0.85 ? 0.8 : 1.4,
+					a: 0.25 + Math.random() * 0.5,
+					phase: Math.random() * Math.PI * 2
+				}));
+			}
+			// Drawn at once: resizing clears the canvas, and waiting for the next frame flashes it blank.
+			draw(performance.now());
 		}
 
 		// The boxes to keep clear of, on the canvas.
@@ -205,7 +212,7 @@
 				ctx!.fillStyle = colors.fg;
 				for (const s of stars) {
 					ctx!.globalAlpha = still ? s.a : s.a * (0.75 + 0.25 * Math.sin(now / 900 + s.phase));
-					ctx!.fillRect(s.x, s.y, s.r, s.r);
+					ctx!.fillRect(s.x * width, s.y * height, s.r, s.r);
 				}
 			}
 			for (const b of bursts) drawBurst(b, now);
