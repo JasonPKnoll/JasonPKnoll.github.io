@@ -316,13 +316,12 @@
 	}
 	.brand {
 		display: flex;
-		align-items: flex-end;
+		align-items: baseline;
 		gap: 0.75rem;
 		width: fit-content;
 		line-height: 1;
 	}
 	.greeting {
-		padding-bottom: 0.4rem;
 		color: var(--muted);
 		font-size: 0.875rem;
 		white-space: nowrap;
