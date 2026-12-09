@@ -48,7 +48,10 @@
 			<span class="meaning-text">
 				<span class="kind">{word.kind}</span>
 				<span class="gloss">{word.meaning}</span>
-				{#if word.from}<span class="from">From <span lang="ja">{word.from}</span></span>{/if}
+				<!-- Kept, empty, for a word with no dictionary form, so the card and the page under it don't jump. -->
+				<span class="from" aria-hidden={!word.from}
+					>{#if word.from}From <span lang="ja">{word.from}</span>{:else}&nbsp;{/if}</span
+				>
 			</span>
 		</div>
 	{/if}
@@ -91,8 +94,8 @@
 		display: inline-block;
 		min-width: 44px;
 		min-height: 44px;
-		margin: 0 1px;
-		padding: 0 2px;
+		margin: 0;
+		padding: 2px 0.15em 0;
 		border: 0;
 		border-radius: 8px;
 		background: transparent;
@@ -109,7 +112,7 @@
 	}
 	.word[aria-pressed='true'] {
 		outline: 2px solid var(--accent-mark);
-		outline-offset: -2px;
+		outline-offset: 1px;
 	}
 	.word:focus-visible {
 		outline: 2px solid var(--accent-mark);
@@ -141,6 +144,7 @@
 		align-items: center;
 		gap: 1rem;
 		width: fit-content;
+		min-width: min(100%, 17rem);
 		max-width: 100%;
 		margin-top: 0.75rem;
 		padding: 0.5rem 1rem;
