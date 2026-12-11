@@ -4,7 +4,7 @@
 
 export const webApp = 'https://utanabi.com';
 export const downloadPage = 'https://utanabi.com/download';
-export const releases = 'https://github.com/JasonPKnoll/utanabi-releases/releases/latest';
+export const releases = 'https://github.com/ekobia/utanabi-releases/releases/latest';
 
 // A file of the latest release, by the name without its version that every release also publishes it under.
 export const latestFile = (name: string) => `${releases}/download/${name}`;

@@ -482,7 +482,7 @@ export const utanabiProject: CardProject = {
 	tech: ['Go', 'Wails 3', 'Svelte 5', 'TypeScript', 'SQLite', 'JMdict'],
 	links: [
 		{ label: 'Download Utanabi', short: 'Download', href: 'https://utanabi.com/download', icon: 'download' },
-		{ label: 'Releases on GitHub', short: 'Releases', href: 'https://github.com/JasonPKnoll/utanabi-releases' }
+		{ label: 'Releases on GitHub', short: 'Releases', href: 'https://github.com/ekobia/utanabi-releases' }
 	],
 	tone: 'utanabi'
 };
