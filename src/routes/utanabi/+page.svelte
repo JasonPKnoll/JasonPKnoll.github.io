@@ -7,12 +7,12 @@
 	import LyricDemo from '#lib/components/utanabi/LyricDemo.svelte';
 	import Wordmark from '#lib/components/utanabi/Wordmark.svelte';
 	import {
-		downloadPage,
 		greeting,
 		iosBrowser,
 		latestFile,
 		loadShowPaused,
 		platforms,
+		releases,
 		saveShowPaused,
 		visitorPlatform,
 		webApp,
@@ -185,7 +185,7 @@
 				</li>
 			</ul>
 			<p class="more muted">
-				Homebrew and more ways to install are on <a href={downloadPage}>utanabi.com/download</a>.
+				Release notes and every file are on <a href={releases}>GitHub</a>.
 			</p>
 		</section>
 
